@@ -665,6 +665,13 @@ table.tw{border-collapse:collapse;width:100%;font-size:12px}
   .lock-card{padding:28px 22px 22px}.lk-bar{padding:0 16px}
 }
 @media print{.gbar,.side,.phead,.sbar,.filters,.chips,.more{display:none!important}.shell{display:block}.tbl-wrap{max-height:none;overflow:visible}}
+
+/* ---------- 明細：見やすい表示（列を絞る） ---------- */
+table.t.compact{min-width:900px}
+.t.compact td{padding:11px 14px}
+.t.compact th{padding:10px 14px}
+.t.compact .tb{max-width:340px}
+.t.compact tbody tr{cursor:pointer}
 </style>
 </head>
 <body>
@@ -816,6 +823,7 @@ let DATA=null;         // {snaps:[...]}
 let UI={tab:'dash',cur:null,prev:null,q:'',base:'',status:'',mb:'',zk:'',tb:'',sort:{k:'amt',dir:-1},limit:300,mask:false,
   s:{q:'',base:'',ss:'',tanto:'',tb:'',over:false,cur:false,sort:{k:'ramt',dir:-1},limit:300,sel:new Set()}};
 try{UI.mask=localStorage.getItem(APP+'.mask')==='1'}catch(e){}
+UI.allCols=false; try{UI.allCols=localStorage.getItem(APP+'.allCols')==='1'}catch(e){}
 let lastAct=Date.now();
 
 const yen=n=>UI.mask?'¥ ••••••':'¥'+fmtN(Math.round(n||0));
@@ -1877,6 +1885,7 @@ function listView(C){
     ${tbOptions(C.rows,UI.tb)}
     <button class="btn ghost sm" id="fclear">条件クリア</button>
     <div style="flex:1"></div>
+    <button class="btn ghost" id="colBtn" title="前回差・滞留月数・販売6ヶ月・最終売上日・棚番・連続の列">${UI.allCols?'列を減らす':'すべての列を表示'}</button>
     <button class="btn" id="xlBtn">${ICON.xl}Excelに出力</button>
    </div>
    ${has?`<div class="chips"><button class="chip ${!UI.status?'on':''}" data-st="">すべて <span class="c">${fmtN(C.rows.length)}</span></button>
@@ -1885,13 +1894,13 @@ function listView(C){
 }
 function tableHtml(C){
   const rs=filtered(C), has=!!C.prev, shown=rs.slice(0,UI.limit);
-  const sum=rs.reduce((a,r)=>a+r.amt,0), dsum=rs.reduce((a,r)=>a+r.d,0);
+  const sum=rs.reduce((a,r)=>a+r.amt,0), dsum=rs.reduce((a,r)=>a+r.d,0), all=UI.allCols;
   const th=(k,l,cls='')=>`<th class="${cls} ${UI.sort.k===k?'sorted':''}" data-sort="${k}">${l}<span class="ar">${UI.sort.k===k?(UI.sort.dir>0?'↑':'↓'):'↕'}</span></th>`;
   const qtyCell=r=>{const c=r.c?r.c.qty:null,p=r.p?r.p.qty:null; return `${r.c?fmtN(c):'—'}${has&&r.p&&c!==p?`<span class="was">前 ${fmtN(p)}</span>`:''}`;};
   const mCell=r=>{const c=r.c?r.c.months:null,p=r.p?r.p.months:null; return `${r.c?mon(c):'—'}${has&&r.p&&c!==p?`<span class="was">前 ${mon(p)}</span>`:''}`;};
   return `<div class="tsum"><span>表示 <b class="num">${fmtN(rs.length)}</b> 件</span><span>滞留金額 <b class="num">${yen(sum)}</b></span>${has?`<span>前回差 ${dl(dsum)}</span>`:''}<span class="sp"></span><span style="color:var(--muted)">行をクリックすると履歴を表示</span></div>
-  <div class="tbl-wrap"><table class="t"><thead><tr>
-   ${th('st','状態')}${th('ss','販売')}${th('base','拠点')}${th('maker','メーカー')}${th('code','品番 / 品名')}${DATA.teiban?th('tb','定番法人'):''}${th('qty','在庫数','r')}${th('amt','滞留金額','r')}${has?th('d','前回差','r'):''}${th('months','滞留月数','r')}${th('sales','販売 6ヶ月')}${th('last','最終売上日')}${th('shelf','棚番')}${th('streak','連続','r')}
+  <div class="tbl-wrap"><table class="t ${all?'':'compact'}"><thead><tr>
+   ${th('st','状態')}${th('ss','販売')}${th('base','拠点')}${th('maker','メーカー')}${th('code','品番 / 品名')}${DATA.teiban?th('tb','定番法人'):''}${th('qty','在庫数','r')}${th('amt','滞留金額','r')}${all?`${has?th('d','前回差','r'):''}${th('months','滞留月数','r')}${th('sales','販売 6ヶ月')}${th('last','最終売上日')}${th('shelf','棚番')}${th('streak','連続','r')}`:''}
   </tr></thead><tbody>
   ${shown.map(r=>`<tr class="${r.st==='gone'?'gone':''}" data-k="${esc(r.k)}">
     <td><span class="bd ${r.st}">${ST[r.st].i} ${ST[r.st].l}</span></td>
@@ -1902,12 +1911,12 @@ function tableHtml(C){
     ${DATA.teiban?`<td>${tbCell(r.r.code)}</td>`:''}
     <td class="r num">${qtyCell(r)}</td>
     <td class="r num"><b>${r.c?yen(r.amt):'—'}</b>${has&&r.p&&r.c&&r.d?`<span class="was">前 ${yen(r.pamt)}</span>`:''}${r.st==='gone'?`<span class="was">前 ${yen(r.pamt)}</span>`:''}</td>
-    ${has?`<td class="r num">${r.d?dl(r.d):'<span class="delta zero">—</span>'}</td>`:''}
+    ${all?`${has?`<td class="r num">${r.d?dl(r.d):'<span class="delta zero">—</span>'}</td>`:''}
     <td class="r num">${mCell(r)}</td>
     <td>${spark(r.r)}</td>
     <td class="num">${r.r.last?jdate(r.r.last):'<span style="color:var(--muted)">なし</span>'}</td>
     <td>${esc(r.r.shelf)}</td>
-    <td class="r num">${r.streak?r.streak+'回':'—'}</td></tr>`).join('')}
+    <td class="r num">${r.streak?r.streak+'回':'—'}</td>`:''}</tr>`).join('')}
   </tbody></table>
   ${!rs.length?'<div class="empty-s" style="text-align:center;padding:40px">条件に合う品目はありません</div>':''}
   ${rs.length>UI.limit?`<div class="more"><button class="btn" id="moreBtn">さらに表示（残り ${fmtN(rs.length-UI.limit)} 件）</button></div>`:''}</div>`;
@@ -1951,6 +1960,7 @@ function bindTab(C){
     $('#fclear').onclick=()=>{Object.assign(UI,{q:'',base:'',mb:'',zk:'',tb:'',status:'',limit:300});renderTab();};
     $$('[data-st]',b).forEach(c=>c.onclick=()=>{UI.status=c.dataset.st;UI.limit=300;renderTab();});
     $('#xlBtn').onclick=()=>exportXlsx(C);
+    $('#colBtn').onclick=()=>{UI.allCols=!UI.allCols;try{localStorage.setItem(APP+'.allCols',UI.allCols?'1':'0')}catch(e){}renderTab();};
   }else if(UI.tab==='sale'){
     bindSales(C);
   }else if(UI.tab==='month'){
