@@ -688,6 +688,14 @@ table.t.compact{min-width:900px}
 .g-tr i{display:block;height:100%;background:var(--down);border-radius:999px}
 .g-bar b{font-size:12.5px;text-align:right}
 .g-amt{font-size:12.5px;text-align:right;color:var(--ink-2)}
+
+/* 明細（列を絞った表示）：画面の幅に収め、縦も広く使う */
+table.t.compact{min-width:0;width:100%}
+.t.compact td,.t.compact th{padding-left:10px;padding-right:10px}
+.t.compact .mk2{max-width:130px}
+.t.compact .nm2{max-width:210px}
+.t.compact .tb{max-width:240px}
+.tbl-wrap:has(> table.compact){max-height:calc(100vh - 230px);min-height:360px}
 </style>
 </head>
 <body>
@@ -1913,16 +1921,17 @@ function listView(C){
 function tableHtml(C){
   const rs=filtered(C), has=!!C.prev, shown=rs.slice(0,UI.limit);
   const sum=rs.reduce((a,r)=>a+r.amt,0), dsum=rs.reduce((a,r)=>a+r.d,0), all=UI.allCols;
+  const showSS=all||Object.values(DATA.sales).some(s=>s&&s.st&&s.st!=='todo');
   const th=(k,l,cls='')=>`<th class="${cls} ${UI.sort.k===k?'sorted':''}" data-sort="${k}">${l}<span class="ar">${UI.sort.k===k?(UI.sort.dir>0?'↑':'↓'):'↕'}</span></th>`;
   const qtyCell=r=>{const c=r.c?r.c.qty:null,p=r.p?r.p.qty:null; return `${r.c?fmtN(c):'—'}${has&&r.p&&c!==p?`<span class="was">前 ${fmtN(p)}</span>`:''}`;};
   const mCell=r=>{const c=r.c?r.c.months:null,p=r.p?r.p.months:null; return `${r.c?mon(c):'—'}${has&&r.p&&c!==p?`<span class="was">前 ${mon(p)}</span>`:''}`;};
   return `<div class="tsum"><span>表示 <b class="num">${fmtN(rs.length)}</b> 件</span><span>滞留金額 <b class="num">${yen(sum)}</b></span>${has?`<span>前回差 ${dl(dsum)}</span>`:''}<span class="sp"></span><span style="color:var(--muted)">行をクリックすると履歴を表示</span></div>
   <div class="tbl-wrap"><table class="t ${all?'':'compact'}"><thead><tr>
-   ${th('st','状態')}${th('ss','販売')}${th('base','拠点')}${th('maker','メーカー')}${th('code','品番 / 品名')}${DATA.teiban?th('tb','定番法人'):''}${th('qty','在庫数','r')}${th('amt','滞留金額','r')}${all?`${has?th('d','前回差','r'):''}${th('months','滞留月数','r')}${th('sales','販売 6ヶ月')}${th('last','最終売上日')}${th('shelf','棚番')}${th('streak','連続','r')}`:''}
+   ${th('st','状態')}${showSS?th('ss','販売'):''}${th('base','拠点')}${th('maker','メーカー')}${th('code','品番 / 品名')}${DATA.teiban?th('tb','定番法人'):''}${th('qty','在庫数','r')}${th('amt','滞留金額','r')}${all?`${has?th('d','前回差','r'):''}${th('months','滞留月数','r')}${th('sales','販売 6ヶ月')}${th('last','最終売上日')}${th('shelf','棚番')}${th('streak','連続','r')}`:''}
   </tr></thead><tbody>
   ${shown.map(r=>`<tr class="${r.st==='gone'?'gone':''}" data-k="${esc(r.k)}">
     <td><span class="bd ${r.st}">${ST[r.st].i} ${ST[r.st].l}</span></td>
-    <td>${ssBadge(r.k)}</td>
+    ${showSS?`<td>${ssBadge(r.k)}</td>`:''}
     <td>${esc(baseName(r.r.base))}</td>
     <td><div class="mk2">${esc(makerName(r.r.maker))}</div></td>
     <td><div class="code">${esc(r.r.code)}</div><div class="nm2">${esc(r.r.name)}</div></td>
